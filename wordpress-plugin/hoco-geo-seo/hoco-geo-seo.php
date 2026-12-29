@@ -3,7 +3,7 @@
  * Plugin Name:       HOCO Israel — GEO-SEO Optimizer
  * Plugin URI:        https://github.com/lirish1973/Ofnoacomps-CRM-System
  * Description:       מוסיף Organization Schema, Product Schema, תיקון Canonical, Security Headers ו-llms.txt לשיפור נראות ב-AI Search (ChatGPT, Perplexity, Google AIO).
- * Version:     1.0.5
+ * Version:     1.0.6
  * Author:            Ofnoacomps
  * Author URI:        https://github.com/lirish1973
  * License:           MIT
@@ -14,7 +14,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'HOCO_GEO_SEO_VERSION',     '1.0.5' );
+define( 'HOCO_GEO_SEO_VERSION',     '1.0.6' );
 define( 'HOCO_GEO_SEO_PLUGIN_DIR',  plugin_dir_path( __FILE__ ) );
 define( 'HOCO_GEO_SEO_PLUGIN_URL',  plugin_dir_url( __FILE__ ) );
 define( 'HOCO_GEO_SEO_PLUGIN_FILE', __FILE__ );
@@ -35,21 +35,28 @@ add_action( 'init', function () {
 /* ════════════════════════════════════════════════════════════
  * 1. ORGANIZATION SCHEMA — כל עמוד
  * ══════════════════════════════════════════════════════════ */
+/**
+ * האם SEO Content Agent כבר מדפיס את Organization ו-WebSite באתר.
+ */
+function hoco_geo_sca_schema_active() {
+    return class_exists( 'SCA_Schema' ) && class_exists( 'SCA_Settings' ) && SCA_Settings::get( 'include_schema' );
+}
+
 add_action( 'wp_head', 'hoco_geo_organization_schema', 1 );
 function hoco_geo_organization_schema() {
     $schema = [
         '@context'      => 'https://schema.org',
         '@type'         => 'Organization',
-        '@id'           => 'https://www.hoco-israel.co.il/#organization',
+        '@id'           => home_url( '/#organization' ),
         'name'          => 'HOCO Israel',
         'alternateName' => 'הוקו ישראל',
         'description'   => 'HOCO Israel הינה היבואן הרשמי של מוצרי HOCO בישראל. אנו מספקים פתרונות איכותיים ללקוחות עסקיים ופרטיים: מטענים, רמקולים, טאבלטים, שעוני ילדים ואביזרי סלולר מובילים.',
-        'url'           => 'https://www.hoco-israel.co.il/',
+        'url'           => home_url( '/' ),
         'logo'          => [
             '@type' => 'ImageObject',
-            'url'   => 'https://www.hoco-israel.co.il/wp-content/uploads/hoco-logo.png',
+            'url'   => home_url( '/wp-content/uploads/hoco-logo.png' ),
         ],
-        'image'         => 'https://www.hoco-israel.co.il/wp-content/uploads/hoco-logo.png',
+        'image'         => home_url( '/wp-content/uploads/hoco-logo.png' ),
         'email'         => 'info@hoco-israel.co.il',
         'address'       => [
             '@type'          => 'PostalAddress',
@@ -70,6 +77,12 @@ function hoco_geo_organization_schema() {
             'טאבלטים',
         ],
     ];
+
+    // SEO Content Agent מדפיס ישות עם אותו @id. משלימים רק שדות שאין בה, בלי שם ותיאור מתחרים.
+    if ( hoco_geo_sca_schema_active() ) {
+        $schema = array_intersect_key( $schema, array_flip( [ '@context', '@type', '@id', 'alternateName', 'email', 'address', 'sameAs', 'foundingDate' ] ) );
+    }
+
     echo "\n<!-- GEO-SEO v" . HOCO_GEO_SEO_VERSION . ": Organization Schema -->\n";
     echo '<script type="application/ld+json">' . "\n";
     echo wp_json_encode( $schema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT );
@@ -81,20 +94,23 @@ function hoco_geo_organization_schema() {
  * ══════════════════════════════════════════════════════════ */
 add_action( 'wp_head', 'hoco_geo_website_schema', 2 );
 function hoco_geo_website_schema() {
+    if ( hoco_geo_sca_schema_active() ) {
+        return;
+    }
     $schema = [
         '@context'        => 'https://schema.org',
         '@type'           => 'WebSite',
-        '@id'             => 'https://www.hoco-israel.co.il/#website',
-        'url'             => 'https://www.hoco-israel.co.il/',
+        '@id'             => home_url( '/#website' ),
+        'url'             => home_url( '/' ),
         'name'            => 'HOCO Israel',
         'description'     => 'יבואן רשמי מוצרי HOCO בישראל',
         'inLanguage'      => 'he-IL',
-        'publisher'       => [ '@id' => 'https://www.hoco-israel.co.il/#organization' ],
+        'publisher'       => [ '@id' => home_url( '/#organization' ) ],
         'potentialAction' => [
             '@type'       => 'SearchAction',
             'target'      => [
                 '@type'       => 'EntryPoint',
-                'urlTemplate' => 'https://www.hoco-israel.co.il/?s={search_term_string}',
+                'urlTemplate' => home_url( '/?s={search_term_string}' ),
             ],
             'query-input' => 'required name=search_term_string',
         ],
@@ -136,7 +152,7 @@ function hoco_geo_product_schema() {
             'name'  => 'HOCO',
             'url'   => 'https://www.hoco.com',
         ],
-        'seller' => [ '@id' => 'https://www.hoco-israel.co.il/#organization' ],
+        'seller' => [ '@id' => home_url( '/#organization' ) ],
         'url'    => get_permalink( $post->ID ),
     ];
 
@@ -152,7 +168,7 @@ function hoco_geo_product_schema() {
             'availability'   => $product->is_in_stock()
                 ? 'https://schema.org/InStock'
                 : 'https://schema.org/OutOfStock',
-            'seller'         => [ '@id' => 'https://www.hoco-israel.co.il/#organization' ],
+            'seller'         => [ '@id' => home_url( '/#organization' ) ],
             'url'            => get_permalink( $post->ID ),
             'priceValidUntil' => date( 'Y-12-31', strtotime( '+1 year' ) ),
         ];
@@ -208,7 +224,7 @@ function hoco_geo_homepage_products_schema() {
             'name'   => $product->get_name(),
             'url'    => get_permalink( $product->get_id() ),
             'brand'  => [ '@type' => 'Brand', 'name' => 'HOCO' ],
-            'seller' => [ '@id' => 'https://www.hoco-israel.co.il/#organization' ],
+            'seller' => [ '@id' => home_url( '/#organization' ) ],
         ];
         $img_id = $product->get_image_id();
         if ( $img_id ) {
@@ -261,23 +277,23 @@ function hoco_geo_fix_canonical() {
 
     $canonical = '';
     if ( is_front_page() ) {
-        $canonical = 'https://www.hoco-israel.co.il/';
+        $canonical = home_url( '/' );
     } elseif ( is_singular() ) {
-        $canonical = str_replace( 'https://hoco-israel.co.il', 'https://www.hoco-israel.co.il', get_permalink() );
+        $canonical = get_permalink();
     } elseif ( is_tax() || is_category() || is_tag() ) {
         $link = get_term_link( get_queried_object() );
         if ( ! is_wp_error( $link ) ) {
-            $canonical = str_replace( 'https://hoco-israel.co.il', 'https://www.hoco-israel.co.il', $link );
+            $canonical = $link;
         }
     } elseif ( is_post_type_archive() ) {
         $link = get_post_type_archive_link( get_post_type() );
         if ( $link ) {
-            $canonical = str_replace( 'https://hoco-israel.co.il', 'https://www.hoco-israel.co.il', $link );
+            $canonical = $link;
         }
     }
 
     if ( $canonical ) {
-        echo "\n<!-- GEO-SEO: Canonical (www-enforced, single) -->\n";
+        echo "\n<!-- GEO-SEO: Canonical (single) -->\n";
         echo '<link rel="canonical" href="' . esc_url( $canonical ) . '" />' . "\n";
     }
 }
@@ -317,7 +333,7 @@ function hoco_geo_security_headers() {
  * 7. www REDIRECT — הוסר (השרת מטפל בזה ברמת .htaccess/vhost)
  * ══════════════════════════════════════════════════════════ */
 // Redirect removed in v1.0.2 — caused ERR_TOO_MANY_REDIRECTS on some hosts.
-// Handle non-www → www at the server level (.htaccess or hosting panel).
+// הכתובת הקנונית נגזרת מ-home_url(), ולכן תואמת תמיד להפניה שהשרת מבצע.
 
 /* ════════════════════════════════════════════════════════════
  * 8. llms.txt — endpoint דינמי
@@ -366,7 +382,7 @@ function hoco_geo_build_llmstxt() {
     $out  = "# HOCO Israel\n\n";
     $out .= "> HOCO Israel הינה היבואן הרשמי של מוצרי HOCO בישראל. פתרונות איכותיים לאביזרי סלולר, מטענים, רמקולים, שעוני ילדים וטאבלטים.\n\n";
     $out .= "## מידע על הארגון\n\n";
-    $out .= "- אתר: https://www.hoco-israel.co.il/\n";
+    $out .= "- אתר: " . home_url( '/' ) . "\n";
     $out .= "- מייל: info@hoco-israel.co.il\n";
     $out .= "- שפה: עברית\n";
     $out .= "- יבואן רשמי: כן — HOCO Global (https://www.hoco.com)\n\n";
@@ -379,9 +395,9 @@ function hoco_geo_build_llmstxt() {
     }
 
     $out .= "## דפים חשובים\n\n";
-    $out .= "- [עמוד הבית](https://www.hoco-israel.co.il/)\n";
-    $out .= "- [חנות](https://www.hoco-israel.co.il/shop/)\n";
-    $out .= "- [צור קשר](https://www.hoco-israel.co.il/contact/)\n\n";
+    $out .= "- [עמוד הבית](" . home_url( '/' ) . ")\n";
+    $out .= "- [חנות](" . home_url( '/shop/' ) . ")\n";
+    $out .= "- [צור קשר](" . home_url( '/contact/' ) . ")\n\n";
     $out .= "## AI Crawler Policy\n\n";
     $out .= "All major AI crawlers are welcome: GPTBot, ClaudeBot, PerplexityBot, Google-Extended, Amazonbot.\n\n";
     $out .= "---\n";
@@ -401,14 +417,14 @@ function hoco_geo_local_business_schema() {
     $schema = [
         '@context' => 'https://schema.org',
         '@type'    => 'LocalBusiness',
-        '@id'      => 'https://www.hoco-israel.co.il/#localbusiness',
+        '@id'      => home_url( '/#localbusiness' ),
         'name'     => 'HOCO Israel',
         'alternateName' => 'הוקו ישראל',
         'description'   => 'יבואן רשמי של מוצרי HOCO בישראל — מטענים, רמקולים, אוזניות, שעוני ילדים ואביזרי סלולר.',
-        'url'      => 'https://www.hoco-israel.co.il/',
+        'url'      => home_url( '/' ),
         'email'    => 'info@hoco-israel.co.il',
-        'logo'     => 'https://www.hoco-israel.co.il/wp-content/uploads/hoco-logo.png',
-        'image'    => 'https://www.hoco-israel.co.il/wp-content/uploads/hoco-logo.png',
+        'logo'     => home_url( '/wp-content/uploads/hoco-logo.png' ),
+        'image'    => home_url( '/wp-content/uploads/hoco-logo.png' ),
         'address'  => [
             '@type'          => 'PostalAddress',
             'addressCountry' => 'IL',
@@ -429,7 +445,7 @@ function hoco_geo_local_business_schema() {
         'hasOfferCatalog' => [
             '@type' => 'OfferCatalog',
             'name'  => 'מוצרי HOCO Israel',
-            'url'   => 'https://www.hoco-israel.co.il/shop/',
+            'url'   => home_url( '/shop/' ),
         ],
     ];
     echo "\n<!-- GEO-SEO: LocalBusiness Schema -->\n";
@@ -471,7 +487,7 @@ function hoco_geo_admin_notice() {
     }
     echo '<div class="notice notice-success is-dismissible">';
     echo '<p><strong>HOCO GEO-SEO v' . esc_html( HOCO_GEO_SEO_VERSION ) . '</strong> פעיל ✓ — ';
-    echo 'Organization Schema, Product Schema, Canonical (www), Security Headers ו-llms.txt פעילים. ';
+    echo 'Organization Schema, Product Schema, Canonical, Security Headers ו-llms.txt פעילים. ';
     echo 'עדכונים יגיעו אוטומטית מ-GitHub.</p>';
     echo '</div>';
 }
