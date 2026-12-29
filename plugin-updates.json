@@ -32,7 +32,7 @@
   "hoco-geo-seo": {
     "name": "HOCO Israel — GEO-SEO Optimizer",
     "slug": "hoco-geo-seo",
-    "version": "1.0.6",
+    "version": "1.0.7",
     "tested": "6.7",
     "requires": "5.8",
     "requires_php": "7.4",
@@ -42,6 +42,6 @@
     "description": "מוסיף Organization Schema, Product Schema, תיקון Canonical, Security Headers ו-llms.txt לשיפור נראות ב-AI Search (ChatGPT, Perplexity, Google AIO).",
     "author": "Ofnoacomps",
     "author_homepage": "https://github.com/lirish1973",
-    "changelog": "<h4>1.0.6 - 2026-12-29</h4><ul><li>תיקון: Canonical נגזר מכתובת האתר בפועל (בלי www)</li><li>תיקון: אין כפילות Organization/WebSite כש-SEO Content Agent פעיל</li></ul><h4>1.0.5 - 2026-04-27</h4><ul><li>גרסה ראשונה — Organization Schema, WebSite Schema</li><li>Product Schema לעמודי מוצר WooCommerce</li><li>ItemList Schema לעמוד הבית</li><li>תיקון Canonical — www enforcement</li><li>Security Headers: HSTS, X-Frame-Options, CSP</li><li>llms.txt endpoint דינמי</li><li>www redirect (301) מ-non-www</li><li>עדכונים אוטומטיים דרך GitHub</li></ul>"
+    "changelog": "<h4>1.0.7 - 2026-12-29</h4><ul><li>קובץ llms.txt סטטי ישן מקבל שם אחר, כדי ש-SEO Content Agent יגיש גרסה עדכנית</li></ul><h4>1.0.6 - 2026-12-29</h4><ul><li>תיקון: Canonical נגזר מכתובת האתר בפועל (בלי www)</li><li>תיקון: אין כפילות Organization/WebSite כש-SEO Content Agent פעיל</li></ul><h4>1.0.5 - 2026-04-27</h4><ul><li>גרסה ראשונה — Organization Schema, WebSite Schema</li><li>Product Schema לעמודי מוצר WooCommerce</li><li>ItemList Schema לעמוד הבית</li><li>תיקון Canonical — www enforcement</li><li>Security Headers: HSTS, X-Frame-Options, CSP</li><li>llms.txt endpoint דינמי</li><li>www redirect (301) מ-non-www</li><li>עדכונים אוטומטיים דרך GitHub</li></ul>"
   }
 }

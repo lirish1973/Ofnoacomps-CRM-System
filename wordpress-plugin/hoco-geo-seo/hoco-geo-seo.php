@@ -3,7 +3,7 @@
  * Plugin Name:       HOCO Israel — GEO-SEO Optimizer
  * Plugin URI:        https://github.com/lirish1973/Ofnoacomps-CRM-System
  * Description:       מוסיף Organization Schema, Product Schema, תיקון Canonical, Security Headers ו-llms.txt לשיפור נראות ב-AI Search (ChatGPT, Perplexity, Google AIO).
- * Version:     1.0.6
+ * Version:     1.0.7
  * Author:            Ofnoacomps
  * Author URI:        https://github.com/lirish1973
  * License:           MIT
@@ -14,7 +14,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'HOCO_GEO_SEO_VERSION',     '1.0.6' );
+define( 'HOCO_GEO_SEO_VERSION',     '1.0.7' );
 define( 'HOCO_GEO_SEO_PLUGIN_DIR',  plugin_dir_path( __FILE__ ) );
 define( 'HOCO_GEO_SEO_PLUGIN_URL',  plugin_dir_url( __FILE__ ) );
 define( 'HOCO_GEO_SEO_PLUGIN_FILE', __FILE__ );
@@ -338,6 +338,39 @@ function hoco_geo_security_headers() {
 /* ════════════════════════════════════════════════════════════
  * 8. llms.txt — endpoint דינמי
  * ══════════════════════════════════════════════════════════ */
+/**
+ * קובץ llms.txt סטטי מ-27.4.2026 יושב בתיקיית האתר ומסתיר את הגרסה הדינמית.
+ * משנים את שמו (לא מוחקים), ורק אם זה בדיוק הקובץ הישן ו-SEO Content Agent מגיש llms.txt.
+ */
+add_action( 'init', 'hoco_geo_retire_static_llmstxt', 20 );
+function hoco_geo_retire_static_llmstxt() {
+    if ( get_option( 'hoco_geo_llms_retired' ) || get_transient( 'hoco_geo_llms_retry' ) ) {
+        return;
+    }
+    if ( ! class_exists( 'SCA_AEO' ) || ! class_exists( 'SCA_Settings' ) || ! SCA_Settings::get( 'aeo_llms_txt' ) ) {
+        return;
+    }
+
+    $file = ABSPATH . 'llms.txt';
+    if ( ! is_file( $file ) ) {
+        update_option( 'hoco_geo_llms_retired', 'missing' );
+        return;
+    }
+
+    $content = (string) @file_get_contents( $file );
+    if ( false === strpos( $content, '# HOCO Israel' ) || false === strpos( $content, 'Updated: 2026-04-27' ) ) {
+        update_option( 'hoco_geo_llms_retired', 'kept' );
+        return;
+    }
+
+    if ( @rename( $file, ABSPATH . 'llms-old-20260427.txt.bak' ) ) {
+        update_option( 'hoco_geo_llms_retired', 'renamed' );
+    } else {
+        // אין הרשאת כתיבה: מנסים שוב פעם ביום.
+        set_transient( 'hoco_geo_llms_retry', 1, DAY_IN_SECONDS );
+    }
+}
+
 add_action( 'init', 'hoco_geo_register_llmstxt_rewrite' );
 function hoco_geo_register_llmstxt_rewrite() {
     add_rewrite_rule( '^llms\.txt$', 'index.php?hoco_llmstxt=1', 'top' );
